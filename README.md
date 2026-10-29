@@ -1,3 +1,5 @@
+# This readme is a current placeover from the Croc SoC Repo. A new readme will soon be added and updated for the Croc UVM repo
+
 # Croc System-on-Chip
 
 A simple SoC for education using PULP IPs. Croc includes all scripts necessary to produce a nearly finished chip in [IHPs open-source 130nm technology](https://github.com/IHP-GmbH/IHP-Open-PDK/tree/main), using the open [EZ130 8T standard cells](https://iip.ethz.ch/ez-library/ihp130-8t.html) and the 5-metal CMOS5L back-end.
