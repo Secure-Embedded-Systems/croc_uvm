@@ -69,7 +69,6 @@
 ../../rtl/common_cells/multiaddr_decode.sv
 ../../rtl/common_cells/cb_filter.sv
 ../../rtl/common_cells/cdc_fifo_2phase.sv
-../../rtl/common_cells/clk_mux_glitch_free.sv
 ../../rtl/common_cells/counter.sv
 ../../rtl/common_cells/ecc_decode.sv
 ../../rtl/common_cells/ecc_encode.sv
