@@ -1,0 +1,7 @@
+logs/
+xcelium.d/
+waves.shm/
+waves.tcl
+*.history
+*.key
+*.log
