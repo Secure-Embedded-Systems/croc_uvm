@@ -1,0 +1,25 @@
+$date
+    Nov 19, 2026  22:23:17
+$end
+$version
+    TOOL:	xmsim	22.09-s011
+$end
+$timescale
+    1 ps
+$end
+
+$scope module tb_croc_soc $end
+
+$scope module i_croc_soc $end
+$var parameter 32 !    GpioCount $end
+$var parameter 32 "    NumExternalIrqs $end
+$upscope $end
+
+$upscope $end
+
+$enddefinitions $end
+$dumpvars
+b100 "
+b100000 !
+$end
+#2738278900000
