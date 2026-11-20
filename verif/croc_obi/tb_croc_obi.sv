@@ -195,11 +195,16 @@ module tb_croc_obi;
   // Bench configuration: ports, the two interconnects and the traffic windows
   // ------------------------------------------------------------------------
   initial begin
-    fab_env_cfg    cfg  = fab_env_cfg::type_id::create("fab_cfg");
-    fab_fabric_cfg xbar = fab_fabric_cfg::type_id::create("xbar");
-    fab_fabric_cfg usr  = fab_fabric_cfg::type_id::create("user");
+    fab_env_cfg    cfg;
+    fab_fabric_cfg xbar;
+    fab_fabric_cfg usr;
     fab_region_t   top[$];
-    bit [32:0]     user_lo = 0, user_hi = 0;
+    bit [32:0]     user_lo, user_hi;
+    cfg     = fab_env_cfg::type_id::create("fab_cfg");
+    xbar    = fab_fabric_cfg::type_id::create("xbar");
+    usr     = fab_fabric_cfg::type_id::create("user");
+    user_lo = 0;
+    user_hi = 0;
 
     // main crossbar
     xbar.name         = "xbar";

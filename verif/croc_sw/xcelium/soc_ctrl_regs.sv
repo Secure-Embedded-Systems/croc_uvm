@@ -7,7 +7,6 @@
 //
 // Authors:
 // - Enrico Zelioli <ezelioli@iis.ee.ethz.ch>
-
 `include "common_cells/registers.svh"
 
 module soc_ctrl_regs #(
