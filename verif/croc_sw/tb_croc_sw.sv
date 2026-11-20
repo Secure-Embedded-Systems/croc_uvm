@@ -181,10 +181,14 @@ module tb_croc_sw;
   // Configuration: three interconnects, every port passive
   // ------------------------------------------------------------------------
   initial begin
-    fab_env_cfg    cfg  = fab_env_cfg::type_id::create("fab_cfg");
-    fab_fabric_cfg xbar = fab_fabric_cfg::type_id::create("xbar");
-    fab_fabric_cfg per  = fab_fabric_cfg::type_id::create("periph");
-    fab_fabric_cfg usr  = fab_fabric_cfg::type_id::create("user");
+    fab_env_cfg    cfg;
+    fab_fabric_cfg xbar;
+    fab_fabric_cfg per;
+    fab_fabric_cfg usr;
+    cfg = fab_env_cfg::type_id::create("fab_cfg");
+    xbar = fab_fabric_cfg::type_id::create("xbar");
+    per = fab_fabric_cfg::type_id::create("periph");
+    usr = fab_fabric_cfg::type_id::create("user");
 
     xbar.name = "xbar"; xbar.id_grow = 1; xbar.mgr_id_width = MgrObiCfg.IdWidth; xbar.default_idx = 0;
     xbar.err_port[XbarError] = 1;
