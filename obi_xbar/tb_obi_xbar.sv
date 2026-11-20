@@ -138,8 +138,10 @@ module tb_obi_xbar;
   end
 
   initial begin
-    fab_env_cfg    cfg = fab_env_cfg::type_id::create("fab_cfg");
-    fab_fabric_cfg f   = fab_fabric_cfg::type_id::create("xbar");
+    fab_env_cfg    cfg;
+    fab_fabric_cfg f;
+    cfg = fab_env_cfg::type_id::create("fab_cfg");
+    f = fab_fabric_cfg::type_id::create("xbar");
     f.name         = "xbar";
     f.id_grow      = 1;
     f.mgr_id_width = MIDW;

@@ -118,7 +118,10 @@ module obi_fab_checker #(
                idm(bus.rid), (bus.req === 1'b1 && bus.gnt === 1'b1) ?
                " -- a response must come at least one cycle after its gnt" : ""));
         end else begin
-          pend_t p = pend.pop_front();
+          // (declared and assigned separately: in a module, a variable declared in a
+          // block is static, so an initializer here would run only once, at time 0)
+          pend_t p;
+          p = pend.pop_front();
           if ($isunknown({bus.err, idm(bus.rid)}))
             fail("RSP_X", $sformatf("err/rid X/Z in the response to %08h", p.addr));
           else if (rid_check && idm(bus.rid) != idm(p.aid))

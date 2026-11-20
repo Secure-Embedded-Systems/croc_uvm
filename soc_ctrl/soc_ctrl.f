@@ -1,3 +1,5 @@
+-ALLOWREDEFINITION
+../croc_sw/xcelium/soc_ctrl_regs.sv
 +incdir+../common/obi
 +incdir+../soc_ctrl
 ../common/obi/obi_if.sv
