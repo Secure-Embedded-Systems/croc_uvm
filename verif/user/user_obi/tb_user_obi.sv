@@ -183,7 +183,8 @@ module tb_user_obi;
   initial begin
     string f;
     if ($value$plusargs("FAULT=%s", f)) begin
-      int c = -1;
+      int c;
+      c = -1;
       for (int i = 0; i < f.len(); i++) if (f[i] == ":") c = i;
       if (c < 0) fault_kind = f;
       else begin
@@ -204,7 +205,8 @@ module tb_user_obi;
       if (fault_kind == "rdata")
         force xbar_sbr_rsp[XbarUser].r.rdata = u_sbr_rsp.r.rdata ^ 32'h1;
       else begin
-        bit [31:0] fault_addr = 32'h0;
+        bit [31:0] fault_addr;
+        fault_addr = 32'h0;
 `ifdef USER_DEMUX
         fault_addr = `USER_MAP[0].start_addr;
 `endif
@@ -338,7 +340,8 @@ module tb_user_obi;
       if ($value$plusargs("USER_SKIP_PORTS=%s", skip)) begin
         fab_region_t keep[$];
         foreach (cfg.regions[i]) begin
-          int dst = usr.route(cfg.regions[i].lo[31:0]);
+          int dst;
+          dst = usr.route(cfg.regions[i].lo[31:0]);
           if (cfg.regions[i].group == "user" && !cfg.regions[i].hole && in_csv(user_port_name(dst), skip))
             $display("[user_obi] +USER_SKIP_PORTS: no traffic to %s [%09h, %09h)",
                      user_port_name(dst), cfg.regions[i].lo, cfg.regions[i].hi);
