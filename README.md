@@ -10,7 +10,7 @@ There is one main way to use this repo:
 
 The testbenches are used as they are: you point them at your module, and they check it. You don't need to change anything inside `verif/` or any of the other folders to use the various testbenches.
 
-For a small introduction too what UVM is and why this project was done go down to [UVM Overview](#uvm-overview)
+For a short introduction to what UVM is and why this project was done go down to [UVM Overview](#uvm-overview)
 
 ## UVM Overview
 
@@ -20,6 +20,7 @@ There are two main ways to verify a chip. **Formal verification** proves that a 
 Say you want to show that adding two even numbers always gives an even number. One way is to write a proof: any even number can be written as 2a, so 2a + 2b = 2(a + b), which is always even. That's formal verification. It covers every case at once. The other way is to try a bunch of examples, like 2 + 4 = 6, 10 + 12 = 22, and 100 + 38 = 138. That's functional verification. Each example gives you more confidence, but it never proves the rule for every possible pair, so you have to choose your examples carefully.
 ### What is UVM?
 UVM, or Universal Verification Methodology, is the industry standard framework used every day to verify modern chips with robust, scalable, and reusable methods. It's built on SystemVerilog and gives engineers a common structure for building testbenches. This is just a high-level overview, but there are tons of great resources online if you want to dig deeper!
+
 ### Why use UVM?
 Simple testbenches work fine for small modules, but they fall apart on large designs like a full SoC. UVM keeps things organized and adds a few big advantages:
 
@@ -38,7 +39,19 @@ Simple testbenches work fine for small modules, but they fall apart on large des
 - **Coverage collector:** Tracks which scenarios have been tested.
 
 Transactions are called **sequence items**, and groups of them that form a scenario are called **sequences**. Keeping _what_ you test separate from _how_ you drive the design is a big reason UVM is so reusable.
+### New to the kit?
 
+Try it on a practice design first. The `tutorial` branch is a small practice repo: the
+CORDIC sine accelerator from ECE 574 lab 2, with step-by-step exercises. You clone it,
+add the kit, run the checks, read the results, and find four bugs planted in copies of
+the module. It takes about 30 minutes:
+
+```bash
+git clone -b tutorial --single-branch git@github.com:Secure-Embedded-Systems/croc_uvm.git cordic_practice
+cd cordic_practice
+```
+
+Then follow its `README.md`.
 ## Checking your module
 
 On the class Linux server, inside your own repo of your final project design:
@@ -53,9 +66,9 @@ make check TOP=<your_module> RTL=../../rtl/<your_module_folder>
 All lines should say `PASS`. You only point the kit at your own RTL; it brings its own
 copy of Croc. You don't need to set up UVM either: it comes with Xcelium.
 
-The full tutorial is in [`verif/README.md`](verif/README.md). It covers what a pass
-means and what it doesn't, how to read a failure, what UVM is, and how the testbench
-works.
+The full reference is in [`verif/README.md`](verif/README.md). It covers what a pass
+means and what it doesn't, how to read a failure, what goes in `RTL`, and how the
+testbench works.
 
 ## What's in this repo
 
@@ -75,6 +88,8 @@ verif/
 ## Branches
 
 - **`main`**: the full Croc plus `verif/`, where the testbenches are maintained.
+- **`tutorial`**: a practice repo with exercises for learning the kit. See
+  [New to the kit?](#new-to-the-kit).
 - **`verif-only`**: only the `verif/` folder, which is what you add as a submodule. It is
   generated from `main`, and updated whenever the testbenches are.
 
