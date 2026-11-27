@@ -43,6 +43,9 @@ for k in $K; do
     echo "  MISSED  $f"; missed=$((missed + 1))
   else
     L=$(ls -t "$HERE/builds/$D/logs/${B}_${T}_1_"*.log | head -1)
+    if ! grep -q "UVM_\(ERROR\|FATAL\) /" "$L"; then
+      echo "  ERROR   $f did not compile or start: see $L"; missed=$((missed + 1)); continue
+    fi
     first=$(grep -m1 -E "UVM_(ERROR|FATAL) /|%Error" "$L" | grep -oE "\[[A-Za-z_]+\]" | head -1)
     echo "  CAUGHT  $f   first error: $first"; caught=$((caught + 1))
   fi

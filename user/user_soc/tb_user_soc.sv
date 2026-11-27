@@ -458,7 +458,8 @@ module tb_user_soc;
 
   // +USER_SOC_TRACE: print the first instruction fetches of the core
   initial if ($test$plusargs("USER_SOC_TRACE")) begin
-    int unsigned n = 0;
+    int unsigned n;
+    n = 0;
     while (n < 200) begin
       @(posedge clk);
       if (i_croc_soc.`SOC_CROC_INST.`CROC_XBAR_INST.sbr_ports_req_i[3].req &&
@@ -510,7 +511,8 @@ module tb_user_soc;
   initial begin
     string f;
     if ($value$plusargs("FAULT=%s", f)) begin
-      int c = -1;
+      int c;
+      c = -1;
       for (int i = 0; i < f.len(); i++) if (f[i] == ":") c = i;
       if (c > 0) begin
         fault_kind = f.substr(0, c - 1);
