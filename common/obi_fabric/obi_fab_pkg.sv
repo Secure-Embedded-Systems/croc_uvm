@@ -23,6 +23,14 @@ package obi_fab_pkg;
   string       chk_summary[string];
   int unsigned chk_errors[string];
   bit          chk_disabled[string];
+  // Address ranges [lo, hi) where X/Z read data is only a warning, for a module that has
+  // nothing behind part of its address range (e.g. a ROM smaller than its map entry).
+  // Set by the user benches from +USER_X_OK_PORTS.
+  longint      xok_lo[$], xok_hi[$];
+  function automatic bit x_ok(bit [31:0] a);
+    foreach (xok_lo[i]) if (a >= xok_lo[i] && a < xok_hi[i]) return 1;
+    return 0;
+  endfunction
   // Set when a checker or scoreboard sees something hang (timeout / stuck), so the
   // test can end instead of waiting forever for traffic that cannot finish.
   bit          hang_seen;

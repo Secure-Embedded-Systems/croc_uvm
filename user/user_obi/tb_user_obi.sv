@@ -352,6 +352,20 @@ module tb_user_obi;
     end
 `endif
 
+`ifdef USER_DEMUX
+    // +USER_X_OK_PORTS=A,B: X/Z read data from these user modules is only a warning
+    begin
+      string xok;
+      if ($value$plusargs("USER_X_OK_PORTS=%s", xok))
+        for (int r = 0; r < $size(`USER_MAP); r++)
+          if (in_csv(user_port_name(`USER_MAP[r].idx), xok)) begin
+            obi_fab_pkg::xok_lo.push_back(`USER_MAP[r].start_addr);
+            obi_fab_pkg::xok_hi.push_back(`USER_MAP[r].end_addr);
+            $display("[user] +USER_X_OK_PORTS: X read data allowed from %s [%08h, %08h)",
+                     user_port_name(`USER_MAP[r].idx), `USER_MAP[r].start_addr, `USER_MAP[r].end_addr);
+          end
+    end
+`endif
     uvm_config_db#(fab_env_cfg)::set(null, "*", "fab_cfg", cfg);
     run_test();
   end
