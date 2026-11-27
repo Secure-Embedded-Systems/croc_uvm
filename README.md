@@ -3,7 +3,7 @@
 This repo is the [Croc SoC](https://github.com/pulp-platform/croc) plus a UVM verification framework in the folder `verif/`. The goal is to make it easy to check that new hardware added to Croc, especially modules in the user domain for the ECE 574 tapeout class, connects to the chip and communicates with it correctly over the OBI crossbar.
 
 > [!WARNING]
-> I tried to catch as many bugs as I could, but there could still be issues that haven't been found yet! If a check fails, read the error and make sure it's a real problem with your design before you trust it.
+> I tried to cover as many tests as I could, but there could still be issues that haven't been found yet! If a check fails, read the error and make sure it's a real problem with your design before you trust it.
 >
 > Also keep in mind what a `PASS` does and doesn't tell you. The kit checks that your module connects to Croc and talks to it correctly over the OBI crossbar. It does **not** check:
 > - That your module's internal logic does the right thing (a PASS just means the bus traffic is correct, not that your math is)
