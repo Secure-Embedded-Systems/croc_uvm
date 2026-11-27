@@ -48,6 +48,79 @@ def read(path):
         return f.read()
 
 
+def ifdef_filter(text, defined):
+    """Drop the branches of `ifdef/`ifndef/`elsif/`else that are inactive with the given
+    macros defined (plus any `define seen on the way), so that units mentioned only in
+    unused branches are not pulled into the file list."""
+    out, stack = [], []          # stack of [active_now, taken_already, parent_active]
+    active = True
+    defined = set(defined)
+    for line in text.split("\n"):
+        m = re.match(r"\s*`(ifdef|ifndef|elsif|else|endif)\b\s*(\w*)", line)
+        if m:
+            kw, name = m.group(1), m.group(2)
+            if kw in ("ifdef", "ifndef"):
+                cond = (name in defined) == (kw == "ifdef")
+                stack.append([active and cond, cond, active])
+                active = active and cond
+            elif kw == "elsif" and stack:
+                top = stack[-1]
+                cond = (not top[1]) and (name in defined)
+                top[0] = top[2] and cond
+                top[1] = top[1] or cond
+                active = top[0]
+            elif kw == "else" and stack:
+                top = stack[-1]
+                top[0] = top[2] and not top[1]
+                top[1] = True
+                active = top[0]
+            elif kw == "endif" and stack:
+                active = stack.pop()[2]
+            out.append("")
+            continue
+        if active:
+            dm = re.match(r"\s*`define\s+(\w+)", line)
+            if dm:
+                defined.add(dm.group(1))
+            out.append(line)
+        else:
+            out.append("")
+    return "\n".join(out)
+
+
+def design_flist(root):
+    """The design's own file list for simulation (one that lists croc_soc.sv), if any."""
+    cands = []
+    for dp, dn, fns in os.walk(root):
+        dn[:] = [d for d in dn if d.lower() not in SKIP_DIRS and not d.startswith(".")
+                 and d not in ("verif", "obi_check")]
+        if dp.count(os.sep) - root.count(os.sep) > 2:
+            dn[:] = []
+        for fn in fns:
+            # only simulation file lists (sim/, as in the ECE574 template): Croc's own
+            # verilator/ and vsim/ lists carry tool-specific defines
+            if fn.endswith((".flist", ".f")) and "sim" in os.path.relpath(dp, root).split(os.sep):
+                f = os.path.join(dp, fn)
+                try:
+                    if "croc_soc.sv" in read(f):
+                        cands.append(f)
+                except OSError:
+                    pass
+    cands.sort(key=lambda f: (0 if "sim" in os.path.relpath(f, root) else 1, len(f)))
+    return cands[0] if cands else None
+
+
+def flist_defines(path):
+    """+define+ entries of a file list, except VERILATOR (each simulator sets its own)."""
+    out = []
+    for tok in read(path).split():
+        if tok.startswith("+define+"):
+            for d in tok[len("+define+"):].split("+"):
+                if d and not d.startswith("VERILATOR"):
+                    out.append(d)
+    return out
+
+
 class _W:
     """Write a file only if its content changes (keeps simulator builds up to date)."""
     def __init__(self, path):
@@ -127,7 +200,7 @@ def path_rank(path, rtl, unit=None):
 
 
 class Index:
-    def __init__(self, rtl, excludes, extra_dirs, search_only=()):
+    def __init__(self, rtl, excludes, extra_dirs, search_only=(), defines=()):
         self.rtl = rtl
         self.defs = {}        # unit name -> [files]
         self.kind = {}        # unit name -> module/package/interface
@@ -142,7 +215,7 @@ class Index:
                     self.headers.add(os.path.dirname(f))
                     self.hdr_text[f] = strip_comments(read(f))
                     continue
-                t = strip_comments(read(f))
+                t = ifdef_filter(strip_comments(read(f)), [d.split("=")[0] for d in defines])
                 self.text[f] = t
                 for kind, name in UNIT_RE.findall(t):
                     self.defs.setdefault(name, []).append(f)
@@ -455,6 +528,8 @@ def main():
     ap.add_argument("--module", action="append", default=[],
                     help="plug-in mode: file or folder with the module's RTL (repeatable)")
     ap.add_argument("--size", default="0x1000", help="plug-in mode: address range per module (default 4 KiB)")
+    ap.add_argument("--no-design-defines", action="store_true",
+                    help="do not take the +define+s of the design's own file list (sim/*.flist)")
     ap.add_argument("--no-default-skips", action="store_true",
                     help="also send traffic to modules that are skipped by default (QSPI memory windows)")
     ap.add_argument("--find-design", action="store_true",
@@ -474,20 +549,36 @@ def main():
     plugin_notes = []
     if a.top:
         import plugin
-        base = a.design or find_design()
+        # base Croc: the reference copy shipped with the kit (works whatever the student's
+        # repo looks like); "repo" = the Croc of the chip repo the kit sits in
+        ref = os.path.join(HERE, "ref_croc")
+        if a.design == "repo":
+            base = find_design()
+        else:
+            base = a.design or (ref if os.path.exists(os.path.join(ref, "rtl", "croc_pkg.sv")) else find_design())
         if not base:
-            die("no base Croc found around this folder: give one as the first argument")
+            die("no base Croc found: give one as the first argument")
         base = os.path.abspath(base)
         base_rtl = os.path.join(base, "rtl") if os.path.exists(os.path.join(base, "rtl", "croc_pkg.sv")) else base
         if not os.path.exists(os.path.join(base_rtl, "croc_pkg.sv")):
             die("no Croc at %s: give the base Croc folder as the first argument" % base)
-        mods = [os.path.abspath(m) for m in a.module]
-        for m in mods:
+        mods = []
+        for m in a.module:
+            m = os.path.abspath(os.path.expanduser(m))
             if not os.path.exists(m):
                 die("--module %s does not exist" % m)
+            if m.endswith((".f", ".flist")):          # a file list of the module's RTL
+                fl, fi, fd = [], [], []
+                read_flist(m, DEFAULT_EXCLUDE + a.exclude, fl, fi, fd, plugin_notes)
+                mods += fl
+                a._mod_incs = getattr(a, "_mod_incs", []) + fi
+                a.define += [d for d in fd if d not in a.define]
+            else:
+                mods.append(m)
         name0 = a.name or "_".join(t.partition("=")[0] for t in a.top)
         name0 = re.sub(r"[^\w.-]", "_", name0)
         ddir = os.path.join(HERE, "builds", name0, "design")
+        a._base_root = os.path.dirname(base_rtl) if os.path.basename(base_rtl) == "rtl" else base_rtl
         bidx = Index(base_rtl, DEFAULT_EXCLUDE + a.exclude, [], mods)
         plugin_notes, _ = plugin.generate(base_rtl, a.top, bidx, read, strip_comments, module_header,
                                           split_top, parse_ports, ddir, size=int(a.size, 0))
@@ -522,7 +613,17 @@ def main():
             die("--add-dir %s is not a folder" % d)
     notes = []
 
-    idx = Index(rtl, excludes, extra_dirs, a._search)
+    # the design's own defines (e.g. SYNTHESIS=1 in the ECE574 template's sim/chip.flist):
+    # they decide which code is compiled, so use them too
+    droot = getattr(a, "_base_root", None) or (os.path.dirname(rtl) if os.path.basename(rtl) == "rtl" else rtl)
+    dfl = None if (a.no_design_defines or a.flist) else design_flist(droot)
+    ddefs = flist_defines(dfl) if dfl else []
+    for d in ddefs:
+        if d not in a.define:
+            a.define.append(d)
+    if dfl:
+        notes.append("using the defines of %s: %s" % (dfl, " ".join(ddefs) or "(none)"))
+    idx = Index(rtl, excludes, extra_dirs, a._search, a.define)
     for need in ("croc_pkg", "user_pkg", "croc_soc", "croc_domain", "user_domain"):
         if need not in idx.choice:
             die("could not find '%s' under %s" % (need, rtl))
@@ -552,8 +653,9 @@ def main():
             if pkg in idx.choice and idx.choice[pkg] not in files:
                 files.insert(0, idx.choice[pkg])
         # include paths: for every `include in a used file, the folder it resolves from
-        allf = [os.path.join(dp, fn) for dp, dn, fns in os.walk(rtl, followlinks=True) for fn in fns
-                if fn.endswith(SV_EXT)]
+        allf = [os.path.join(dp, fn) for r in [rtl] + [d for d in a._search if os.path.isdir(d)]
+                for dp, dn, fns in os.walk(r, followlinks=True) for fn in fns if fn.endswith(SV_EXT)]
+        incs += getattr(a, "_mod_incs", [])
         seen_inc = set()
         for f in files:
             for inc in INCLUDE_RE.findall(read(f)):

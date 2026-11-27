@@ -1,10 +1,10 @@
 # Check that a module (or a whole Croc-based chip) talks to Croc's OBI crossbar correctly.
 #
 #   make doctor                                       is this machine ready? (run this first)
-#   make check                                        the chip repo this folder sits in
-#   make check TOP=my_accel RTL=~/my_accel/rtl       one module: setup + all checks
+#   make check TOP=my_accel RTL=~/my_accel/rtl       one module, in the reference Croc
 #   make check TOP="dma regs" RTL="~/dma ~/regs"     several modules at once
-#   make check DESIGN=~/ece574f25a                    a whole chip (its own user domain)
+#   make check                                        the whole chip repo this folder sits in
+#   make check DESIGN=~/ece574f25a                    a whole chip somewhere else
 #
 # Single steps (same variables):
 #   make setup          generate builds/<name>/ (file list, user domain, summary.txt)
@@ -20,8 +20,9 @@
 #
 # Variables:
 #   TOP      top module(s) of the design to check (plug-in mode); NAME=0x2000 sets a size
-#   RTL      file(s) or folder(s) with that RTL
-#   BASE     Croc to put the module(s) into (default: this repo's Croc)
+#   RTL      folder(s), file(s) or .f file list(s) with that RTL
+#   BASE     Croc to put the module(s) into (default: the reference Croc in ref_croc/;
+#            BASE=repo: the chip repo this folder sits in)
 #   DESIGN   a whole Croc-based chip instead of TOP/RTL
 #   NAME     name of the setup under builds/ (default: from TOP or DESIGN)
 #   SIM      xcelium (default) or verilator
@@ -52,10 +53,11 @@ endif
 
 ifneq ($(strip $(DESIGN)),)
   NAME  ?= $(notdir $(patsubst %/,%,$(DESIGN)))
-  SETUP_ARGS := $(DESIGN)
+  SETUP_ARGS := $(abspath $(DESIGN))
 else
   NAME  ?= $(subst $(eval) ,_,$(foreach t,$(TOP),$(firstword $(subst =, ,$(t)))))
-  SETUP_ARGS := $(BASE) $(foreach t,$(TOP),--top $(t)) $(foreach r,$(RTL),--module $(r))
+  SETUP_ARGS := $(if $(filter repo,$(BASE)),repo,$(abspath $(BASE))) $(foreach t,$(TOP),--top $(t)) \
+                $(foreach r,$(RTL),--module $(abspath $(r)))
 endif
 
 ifneq ($(strip $(SKIP)),)
@@ -96,7 +98,7 @@ selftest: setup
 check: setup
 	@cd $(HERE); fail=0; res=""; \
 	first() { L=$$(ls -t builds/$(NAME)/logs/$$1_$$2_$(SEED)_*.log 2>/dev/null | head -1); \
-	  [ -n "$$L" ] && grep -m1 -E "UVM_(ERROR|FATAL) /|%Error" "$$L" | sed -E 's/^.*@ [0-9]+: [^[]*//; s/^%Error: [^ ]*\/([^/]+:)/\1/' | cut -c1-120; }; \
+	  [ -n "$$L" ] && grep -m1 -E "UVM_(ERROR|FATAL) /|%Error|\*E," "$$L" | sed -E 's/^.*@ [0-9]+: [^[]*//; s/^%Error: [^ ]*\/([^/]+:)/\1/; s/^[a-z]+: \*E,([A-Z]+) \([^ ]*\/([^/ ]+)\)/*E,\1 \2/' | cut -c1-140; }; \
 	for b_t in obi:user_obi_smoke_test obi:user_obi_user_test obi:user_obi_burst_test obi:user_obi_err_test soc:user_soc_test; do \
 	  b=$${b_t%%:*}; t=$${b_t#*:}; \
 	  if ./run_user.sh $(NAME) $$b $$t $(SEED); then res="$$res\n  PASS  $$b  $$t"; \
@@ -113,8 +115,8 @@ doctor:
 	@cd $(HERE) && SIM=$(SIM) ./doctor.sh
 
 # ---- for maintainers: hand the kit out -------------------------------------------
-KIT_FILES := Makefile README.md setup.py plugin.py env.sh run_user.sh doctor.sh selftest.sh \
-             check_examples.sh install.sh .gitignore user_obi user_soc examples
+KIT_FILES := Makefile README.md setup.py plugin.py make_ref.py env.sh run_user.sh doctor.sh selftest.sh \
+             check_examples.sh install.sh .gitignore user_obi user_soc examples ref_croc
 FAB_DIR   := $(firstword $(wildcard $(HERE)obi_fabric) $(wildcard $(HERE)../common/obi_fabric))
 
 kit:
