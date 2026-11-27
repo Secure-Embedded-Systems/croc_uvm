@@ -16,7 +16,7 @@ and runs everything. Your repo can look however it likes, and nothing in it chan
    ```
    # as a git submodule in your repo (gives verif/, update later with git submodule update --remote)
    cd ~/my_repo
-   git submodule add -b main git@github.com:Secure-Embedded-Systems/croc_uvm.git verif
+   git submodule add -b verif-only git@github.com:Secure-Embedded-Systems/croc_uvm.git verif
    cd verif/user
 
    # or from the tarball, anywhere you like
@@ -63,7 +63,7 @@ which git ignores.
 
 - **Submodule branch:** after pushing changes to `croc_uvm`, refresh the branch
   students use with
-  `git subtree split --prefix=verif -b verif-only && git push origin verif-only:main`.
+  `git subtree split --prefix=verif -b verif-only && git push origin verif-only`.
 - **Tarball:** `make kit` writes `obi_check.tar.gz` (reference Croc included) to post
   on the course page.
 - **Updating the reference Croc:** after updating Croc, run `./make_ref.py <croc folder>`

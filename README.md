@@ -22,7 +22,7 @@ second half of this page explains UVM and how this testbench is built.
 On the class Linux server (over the VPN), in your own repo:
 
 ```bash
-git submodule add -b main git@github.com:Secure-Embedded-Systems/croc_uvm.git verif
+git submodule add -b verif-only git@github.com:Secure-Embedded-Systems/croc_uvm.git verif
 cd verif/user
 make doctor
 make check TOP=<your_module> RTL=../../rtl/<your_module_folder>
@@ -39,7 +39,7 @@ This walks through checking a CORDIC sine accelerator, `cordichw`, kept in
 
 ```bash
 cd ~/path/to/your/repo
-git submodule add -b main git@github.com:Secure-Embedded-Systems/croc_uvm.git verif
+git submodule add -b verif-only git@github.com:Secure-Embedded-Systems/croc_uvm.git verif
 git commit -m "Add OBI crossbar check"
 ```
 
@@ -321,13 +321,13 @@ removes `builds/`.
 
 ## For maintainers
 
-Development happens on the `uvm-env` branch of `croc_uvm`, where the kit lives in
-`verif/` next to a full Croc. The `main` branch is just that `verif/` folder, so it
-can be added as a submodule. To publish changes:
+Development happens on the `main` branch of `croc_uvm`, where the kit lives in
+`verif/` next to a full Croc. The `verif-only` branch is just that `verif/` folder, so
+it can be added as a submodule. To publish changes:
 
 ```bash
 git subtree split --prefix=verif -b verif-only
-git push origin verif-only:main
+git push origin verif-only
 ```
 
 After a Croc update, refresh the reference copy with `cd verif/user && ./make_ref.py <path to croc>`,
