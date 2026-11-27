@@ -16,7 +16,7 @@ and runs everything. Your repo can look however it likes, and nothing in it chan
    ```
    # as a git submodule in your repo (gives verif/, update later with git submodule update --remote)
    cd ~/my_repo
-   git submodule add -b verif-only git@github.com:Secure-Embedded-Systems/croc_uvm.git verif
+   git submodule add -b main git@github.com:Secure-Embedded-Systems/croc_uvm.git verif
    cd verif/user
 
    # or from the tarball, anywhere you like
@@ -56,14 +56,14 @@ software to set up the controller (`summary.txt` says so).
 
 `make help` lists the single steps (`make obi TEST=...`, `make soc`, `make selftest`,
 `make examples`, `make summary`, `make clean`) and the variables (`SEED`, `NAME`,
-`SKIP`, `PLUSARGS`, `BASE`, `SIM=verilator`). Everything generated goes to `builds/`,
+`SKIP`, `X_OK`, `PLUSARGS`, `BASE`, `SIM=verilator`). Everything generated goes to `builds/`,
 which git ignores.
 
 ## Handing the kit out (maintainers)
 
 - **Submodule branch:** after pushing changes to `croc_uvm`, refresh the branch
   students use with
-  `git subtree split --prefix=verif -b verif-only && git push origin verif-only`.
+  `git subtree split --prefix=verif -b verif-only && git push origin verif-only:main`.
 - **Tarball:** `make kit` writes `obi_check.tar.gz` (reference Croc included) to post
   on the course page.
 - **Updating the reference Croc:** after updating Croc, run `./make_ref.py <croc folder>`
@@ -214,6 +214,10 @@ Pass these with `PLUSARGS="..."`:
 
 - `+USER_SKIP_PORTS=A,B` sends no traffic to those user modules. Use it for a module
   that holds `gnt` low until software has initialised it.
+- `+USER_X_OK_PORTS=A,B` (or `make check X_OK=A,B`) turns X/Z read data from those user
+  modules into a warning. Use it for a module that has nothing behind part of its
+  address range, such as a ROM smaller than its map entry; the real fix is in the
+  module or the map.
 - `+FAB_WR_PCT=0` makes the obi bench read-only, for modules that random writes would
   upset.
 - `+OBI_TIMEOUT=<cycles>` sets how long a request may wait before it counts as a hang

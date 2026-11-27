@@ -30,6 +30,8 @@
 #   TEST     test for `make obi` (default user_obi_user_test)
 #   SKIP     user ports to send no traffic to, e.g. SKIP=UserRom (replaces the default
 #            skips setup.py chose, listed in summary.txt)
+#   X_OK     user ports whose X/Z read data is only a warning, e.g. X_OK=UserRom (a module
+#            with nothing behind part of its address range)
 #   PLUSARGS extra plusargs for every run, e.g. PLUSARGS="+OBI_TIMEOUT=20000"
 # Run on the machine you simulate on: builds/ holds absolute paths.
 
@@ -43,6 +45,7 @@ DESIGN ?=
 SEED   ?= 1
 TEST   ?= user_obi_user_test
 SKIP   ?=
+X_OK   ?=
 
 SIM ?= xcelium
 
@@ -62,6 +65,9 @@ endif
 
 ifneq ($(strip $(SKIP)),)
   export PLUSARGS := +USER_SKIP_PORTS=$(SKIP) $(PLUSARGS)
+endif
+ifneq ($(strip $(X_OK)),)
+  export PLUSARGS := +USER_X_OK_PORTS=$(X_OK) $(PLUSARGS)
 endif
 export SIM
 

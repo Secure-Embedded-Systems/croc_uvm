@@ -15,7 +15,8 @@
 //       (OBI R-6: links are always in order. +OBI_NO_RID_CHECK skips the rid part everywhere,
 //       +OBI_NO_RID_CHECK_PORTS=<a,b> only on the named ports)
 //   P6  err and rid are not X/Z on a response, and rdata is not X/Z on a read response
-//       (also when err=1: the spec only leaves rdata undefined for writes)
+//       (also when err=1: the spec only leaves rdata undefined for writes; only a warning
+//       inside the ranges in obi_fab_pkg::xok_lo/hi, set from +USER_X_OK_PORTS)
 //   P7  no request waits more than TIMEOUT cycles for gnt, and none waits more than
 //       TIMEOUT cycles for its response (hang)
 //   P8  req and rvalid are driven low (not 1, not X) while reset is asserted
@@ -33,6 +34,7 @@ module obi_fab_checker #(
   string       name = NAME;        // must match the port name in fab_env_cfg
   int unsigned timeout   = 4000;   // +OBI_TIMEOUT=<cycles>
   bit          rid_check = 1;
+  bit          xok_warned;
 
   typedef struct {
     bit          we;
@@ -85,9 +87,21 @@ module obi_fab_checker #(
     return {{8{be[3]}}, {8{be[2]}}, {8{be[1]}}, {8{be[0]}}};
   endfunction
 
+  // Each kind of error is reported at most 10 times per port; the rest are counted
+  // (an X that sticks would otherwise print every cycle). The test fails either way.
+  int unsigned n_by_id[string];
+  int unsigned n_suppressed;
+
   task automatic fail(string id, string msg);
     if (obi_fab_pkg::chk_disabled.exists(name)) return;
     n_err++;
+    n_by_id[id]++;
+    if (n_by_id[id] > 10) begin
+      n_suppressed++;
+      if (n_by_id[id] == 11)
+        `uvm_info({"OBI_", id}, $sformatf("[%s] more OBI_%s errors on this port will only be counted", name, id), UVM_NONE)
+      return;
+    end
     `uvm_error({"OBI_", id}, $sformatf("[%s] cycle %0d: %s", name, cycle, msg))
   endtask
 
@@ -127,9 +141,16 @@ module obi_fab_checker #(
           else if (rid_check && idm(bus.rid) != idm(p.aid))
             fail("RID", $sformatf("response to %s %08h has rid=%0h, expected aid=%0h (responses must be in order and echo aid)",
                  p.we ? "write" : "read", p.addr, idm(bus.rid), idm(p.aid)));
-          if (!p.we && $isunknown(bus.rdata))
-            fail("RDATA_X", $sformatf("read response to %08h has X/Z rdata %08h",
-                                      p.addr, bus.rdata));
+          if (!p.we && $isunknown(bus.rdata)) begin
+            if (obi_fab_pkg::x_ok(p.addr)) begin
+              if (!xok_warned)
+                `uvm_warning("OBI_RDATA_X", $sformatf("[%s] read response to %08h has X/Z rdata (allowed by +USER_X_OK_PORTS, shown once)",
+                                                       name, p.addr))
+              xok_warned = 1;
+            end else
+              fail("RDATA_X", $sformatf("read response to %08h has X/Z rdata %08h (if nothing is behind that address, e.g. a ROM smaller than its map entry: fix the module or its map entry, or allow it with X_OK=<port>)",
+                                        p.addr, bus.rdata));
+          end
         end
       end
 
@@ -188,8 +209,9 @@ module obi_fab_checker #(
       if (pend.size() > 0)
         obi_fab_pkg::chk_oldest[name] = $sformatf("%s %08h accepted at cycle %0d",
                                         pend[0].we ? "write" : "read", pend[0].addr, pend[0].cycle);
-      obi_fab_pkg::chk_summary[name] = $sformatf("%6d req %6d rsp  max outstanding %0d",
-                                                 n_req, n_rsp, max_out);
+      obi_fab_pkg::chk_summary[name] = $sformatf("%6d req %6d rsp  max outstanding %0d%s",
+                                                 n_req, n_rsp, max_out,
+                                                 n_suppressed ? $sformatf("  (%0d more errors not printed)", n_suppressed) : "");
       obi_fab_pkg::chk_errors[name] = n_err;
 
       prev_req   = (bus.req === 1'b1);
