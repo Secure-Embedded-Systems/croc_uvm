@@ -1,6 +1,7 @@
-// Example user module, correct: an OBI manager. After reset it reads the first
-// 16 words of SRAM once (like a tiny DMA) and keeps a checksum; it also has a
-// subordinate port with one register (the checksum).
+// Example user module, correct: an OBI manager. A write to its register starts it:
+// it then reads the first 4 words of SRAM (like a tiny DMA) and keeps a checksum,
+// which a read of the register returns. It never reads memory nobody has written
+// (in 4-state simulation that returns X, which the checker reports).
 module obi_reader #(
   parameter type sbr_req_t = logic,
   parameter type sbr_rsp_t = logic,
@@ -14,7 +15,8 @@ module obi_reader #(
   output mgr_req_t mgr_req_o,
   input  mgr_rsp_t mgr_rsp_i
 );
-  logic [4:0]  issued_q, done_q;
+  logic [2:0]  issued_q, done_q;
+  logic        busy_q;
   logic        run_q;          // set one cycle after reset: req must be low during reset
   logic [31:0] sum_q;
   logic        rvalid_q;
@@ -23,15 +25,19 @@ module obi_reader #(
   // manager: one request at a time, address held until gnt
   always_comb begin
     mgr_req_o        = '0;
-    mgr_req_o.req    = run_q && (issued_q < 16) && (issued_q == done_q);
-    mgr_req_o.a.addr = 32'h1000_0000 + {issued_q, 2'b00};
+    mgr_req_o.req    = run_q && busy_q && (issued_q < 4) && (issued_q == done_q);
+    mgr_req_o.a.addr = 32'h1000_0000 + {27'b0, issued_q, 2'b00};
     mgr_req_o.a.be   = 4'hf;
   end
   always_ff @(posedge clk_i or negedge rst_ni) begin
     if (!rst_ni) begin
-      issued_q <= '0; done_q <= '0; sum_q <= '0; run_q <= 1'b0;
+      issued_q <= '0; done_q <= '0; sum_q <= '0; run_q <= 1'b0; busy_q <= 1'b0;
     end else begin
       run_q <= 1'b1;
+      if (!busy_q && sbr_req_i.req && sbr_req_i.a.we) begin   // start
+        busy_q <= 1'b1; issued_q <= '0; done_q <= '0; sum_q <= '0;
+      end
+      if (busy_q && done_q == 4) busy_q <= 1'b0;
       if (mgr_req_o.req && mgr_rsp_i.gnt) issued_q <= issued_q + 1;
       if (mgr_rsp_i.rvalid) begin
         done_q <= done_q + 1;

@@ -38,7 +38,7 @@ xrun -sv -uvm -uvmhome CDNS-1.2 -timescale 1ns/1ps \
   -xmlibdirname "xcelium.d/$BLOCK" \
   -nowarn DSEMEL -nowarn DSEM2009 \
   +UVM_TESTNAME="$TEST" -svseed "$SEED" +UVM_NO_RELNOTES \
-  ${EXTRA[@]+"${EXTRA[@]}"} -l "$LOG" > /dev/null 2>&1
+  "${EXTRA[@]}" -l "$LOG" > /dev/null 2>&1
 
 if grep -q "TEST PASSED" "$LOG"; then
   echo "PASS  $BLOCK $TEST seed=$SEED"

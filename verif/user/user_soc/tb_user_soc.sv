@@ -370,7 +370,10 @@ module tb_user_soc;
                                      wins[i].name, wins[i].lo, wins[i].name))
       end else
         `uvm_info("SBA", $sformatf("%s: read 0x%08h = 0x%08h", wins[i].name, wins[i].lo, d), UVM_LOW)
-      if (writes && !err) begin
+      if (writes && !err && $isunknown(d))
+        `uvm_warning("SBA", $sformatf("%s: read of 0x%08h returned X (reported above); not writing it back",
+                                     wins[i].name, wins[i].lo))
+      else if (writes && !err) begin
         sba_write(wins[i].lo, d, err); n_sba++;
         if (err) `uvm_info("SBA", $sformatf("%s: write of 0x%08h answered with err=1 (read-only?)", wins[i].name, wins[i].lo), UVM_LOW)
       end
