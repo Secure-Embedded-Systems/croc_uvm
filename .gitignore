@@ -1,0 +1,14 @@
+syn/syn_output/
+syn/reports/
+syn/fv/
+syn/genus.log*
+syn/genus.cmd*
+syn/.rs_*
+layout/out/
+layout/reports/
+layout/*.log*
+layout/*.logv*
+layout/innovus.cmd*
+layout/rc_model.bin
+layout/*.rpt
+results/
