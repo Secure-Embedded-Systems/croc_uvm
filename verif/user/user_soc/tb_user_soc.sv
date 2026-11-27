@@ -205,6 +205,7 @@ module tb_user_soc;
   // End of program: wfi, so the core stops fetching (the bench checks that the bus is
   // idle at the end), then jump back to the wfi.
   localparam bit [31:0] I_WFI  = 32'h1050_0073;
+  localparam bit [31:0] I_NOP  = 32'h0000_0013;             // addi x0, x0, 0
   localparam bit [31:0] I_BACK = 32'hffdf_f06f;             // jal x0, -4
 
   bit [31:0] prog[$];
@@ -227,7 +228,7 @@ module tb_user_soc;
 
   function automatic void build_program();
     int unsigned loop_at;
-    int unsigned room = (MepcAddr - ProgBase) / 4 - 12;
+    int unsigned room = (MepcAddr - ProgBase) / 4 - 20;   // fixed code + 8 nops
     int unsigned n_addr = user_addrs.size();
     if (2 * n_addr > room) begin
       `uvm_warning("PROG", $sformatf("SRAM only fits %0d of the %0d core reads; the rest is left to the debug module",
@@ -239,7 +240,7 @@ module tb_user_soc;
     entry.push_back(i_csrr(T1, 12'h342));                  // 0x00 t1 = mcause
     entry.push_back(i_bne(T1, 0, 12));                     // 0x04 trap -> 0x10
     entry.push_back(32'h0780_006f);                        // 0x08 jal x0, +0x78 (-> 0x80)
-    entry.push_back(32'h0000_0013);                        // 0x0c nop
+    entry.push_back(I_NOP);                                // 0x0c
     entry.push_back(i_csrr(T1, 12'h341));                  // 0x10 t1 = mepc
     entry.push_back(i_lui(T0, hi20(MepcAddr)));
     entry.push_back(i_sw(T1, T0, lo12(MepcAddr)));
@@ -249,6 +250,10 @@ module tb_user_soc;
     entry.push_back(i_sw(T1, T0, lo12(ResultAddr)));
     entry.push_back(I_WFI);
     entry.push_back(I_BACK);
+    // The core prefetches past jumps and past the end of the code. Fill the rest of
+    // the entry area (up to the program at 0x80) with nops, so it never fetches SRAM
+    // that was never written (X in 4-state simulation, reported as OBI_RDATA_X).
+    while (entry.size() < 32) entry.push_back(I_NOP);
     // the program
     prog.delete();
     emit_li(T0, SramBase);
@@ -266,6 +271,7 @@ module tb_user_soc;
     prog.push_back(i_sw(T1, T0, lo12(ResultAddr)));
     prog.push_back(I_WFI);
     prog.push_back(I_BACK);
+    repeat (8) prog.push_back(I_NOP);          // prefetch past the end (see above)
   endfunction
 
   // ------------------------------------------------------------------------
