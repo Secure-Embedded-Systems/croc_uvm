@@ -8,8 +8,36 @@ There is one main way to use this repo:
   - Add the environment to your own repo as a submodule. See [Checking your module](#checking-your-module). 
   - ***You don't need to clone this repo!***
 
-The testbenches are used as they are: you point them at your module, and they check
-it. You don't need to change anything inside `verif/` or any of the other folders to use the various testbenches.
+The testbenches are used as they are: you point them at your module, and they check it. You don't need to change anything inside `verif/` or any of the other folders to use the various testbenches.
+
+For a small introduction too what UVM is and why this project was done go down to [UVM Overview](#uvm-overview)
+
+## UVM Overview
+
+### Formal vs. Functional
+There are two main ways to verify a chip. **Formal verification** proves that a design always follows certain rules by checking every possible state. It's thorough, but it gets expensive fast, so it's usually saved for small, critical blocks. **Functional verification** runs the design in simulation, feeds it inputs, and checks that the outputs are correct. You can't test every input, so the goal is to pick the right tests and measure how much of the design you've covered. UVM is a functional verification framework.
+
+Say you want to show that adding two even numbers always gives an even number. One way is to write a proof: any even number can be written as 2a, so 2a + 2b = 2(a + b), which is always even. That's formal verification. It covers every case at once. The other way is to try a bunch of examples, like 2 + 4 = 6, 10 + 12 = 22, and 100 + 38 = 138. That's functional verification. Each example gives you more confidence, but it never proves the rule for every possible pair, so you have to choose your examples carefully.
+### What is UVM?
+UVM, or Universal Verification Methodology, is the industry standard framework used every day to verify modern chips with robust, scalable, and reusable methods. It's built on SystemVerilog and gives engineers a common structure for building testbenches. This is just a high-level overview, but there are tons of great resources online if you want to dig deeper!
+### Why use UVM?
+Simple testbenches work fine for small modules, but they fall apart on large designs like a full SoC. UVM keeps things organized and adds a few big advantages:
+
+- **Reusable:** Components built for one project can be reused in the next.
+- **Scalable:** The same structure works for a single block or an entire chip.
+- **Randomized:** You describe legal inputs and the simulator generates thousands of test cases, catching bugs you wouldn't think to test for.
+- **Measurable:** Coverage tracking shows what's been tested and what hasn't.
+### What are the components of UVM
+- **Test:** Picks the scenario to run and configures the environment.
+- **Environment:** Holds all the other components.
+- **Agent:** Handles one interface on the design, like a bus or UART. It contains:
+    - **Sequencer:** Feeds transactions to the driver.
+    - **Driver:** Turns transactions into actual signals on the design's pins.
+    - **Monitor:** Watches the pins and converts signals back into transactions.
+- **Scoreboard:** Checks the design's output against what was expected.
+- **Coverage collector:** Tracks which scenarios have been tested.
+
+Transactions are called **sequence items**, and groups of them that form a scenario are called **sequences**. Keeping _what_ you test separate from _how_ you drive the design is a big reason UVM is so reusable.
 
 ## Checking your module
 
