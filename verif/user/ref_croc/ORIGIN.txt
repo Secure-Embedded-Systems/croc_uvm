@@ -1,0 +1,2 @@
+Copied by make_ref.py from /home/claude/ext/croc_uvm/croc (115 files). Unmodified Croc RTL; licenses as in the
+original files (Solderpad / Apache). Regenerate with ./make_ref.py <croc folder>.

@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Check the benches against the example modules: the three correct ones must pass,
+# Check the benches against the example modules: the four correct ones must pass,
 # each broken one must fail. Uses plug-in mode on a base Croc.
 #
-#   ./check_examples.sh [base Croc folder]     (default: this repo's own Croc)
+#   ./check_examples.sh [base Croc folder]     (default: the reference Croc in ref_croc/)
 #
 # SIM=xcelium or SIM=verilator as for run_user.sh. Takes a while: one build per design.
 set -u
@@ -12,7 +12,7 @@ cd "$HERE"
 ok=0; bad=0
 note() { echo "$1"; if [ "$2" = ok ]; then ok=$((ok + 1)); else bad=$((bad + 1)); fi; }
 
-./setup.py $BASE --top obi_regs --top obi_regs_flat --top obi_reader --module examples \
+./setup.py $BASE --top obi_regs --top obi_regs_flat --top obi_reader --top obi_regs_pkg --module examples \
   --name ex_good > /dev/null || exit 2
 for t in user_obi_user_test user_obi_burst_test; do
   if ./run_user.sh ex_good obi $t 1 > /dev/null 2>&1; then note "  ok      good examples pass $t" ok

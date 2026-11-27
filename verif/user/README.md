@@ -6,65 +6,75 @@ that every request reaches the module its address belongs to, that the module an
 by the OBI rules, and that the answer gets back to the right manager unchanged. If a
 module returns the wrong data, that's the module's problem, not the integration's.
 
-Nothing in the design is changed. You point the scripts at a copy of the design and
-they generate everything else.
+You only give it your own RTL. The kit brings its own reference Croc (`ref_croc/`, the
+stock Croc that the benches are tested on), builds a user domain around your module,
+and runs everything. Your repo can look however it likes, and nothing in it changes.
 
 ## Getting started (on the Linux server)
 
-1. Put the kit in your chip repo, next to `rtl/` and `sim/`:
+1. Get the kit, either way works:
    ```
-   cd ~/my_chip_repo
-   tar xzf obi_check.tar.gz          # makes obi_check/
-   cd obi_check
+   # as a git submodule in your repo (gives verif/, update later with git submodule update --remote)
+   cd ~/my_repo
+   git submodule add -b verif-only git@github.com:Secure-Embedded-Systems/croc_uvm.git verif
+   cd verif/user
+
+   # or from the tarball, anywhere you like
+   tar xzf obi_check.tar.gz && cd obi_check
    ```
-   (Or, if you extracted it somewhere else: `./install.sh ~/my_chip_repo`.)
 2. Check the machine is ready:
    ```
    make doctor
    ```
    This checks bash, python3 and make. It finds Xcelium (on your PATH or under
    `/opt/cadence`) and the UVM that ships with it, then compiles and runs a tiny UVM
-   test, which proves the license works. It also checks the disk space and finds your
-   chip. Every FAIL line comes with how to fix it. Usually the fix is to load Xcelium
-   the way the course says, or to set `XRUN_BIN=/path/to/xrun`. Nothing needs
-   installing: UVM comes with Xcelium.
-3. Check your chip:
+   test, which proves the license works. Every FAIL line says how to fix it, usually
+   by loading Xcelium the way the course says or setting `XRUN_BIN=/path/to/xrun`.
+   Nothing needs installing: UVM comes with Xcelium.
+3. Check your module:
    ```
-   make check
+   make check TOP=my_accel RTL=~/my_repo/rtl/my_accel
    ```
-   With no arguments it checks the chip repo the folder sits in: your `croc_soc` with
-   your `user_domain` and every module in it. It ends with one PASS/FAIL list, and any
-   problem comes with its first error.
+   - `TOP` is the name of your top module.
+   - `RTL` is where its source is: a folder, files, or a `.f` file list. Files the
+     module uses (its packages, include files, sub-modules) are found in there.
+   - Several modules at once: `TOP="dma regs" RTL="~/rtl/dma ~/rtl/regs"`.
 
-To check a single module on its own instead (put into your repo's Croc in a fresh
-user domain):
-```
-make check TOP=my_accel RTL=../rtl/my_accel
-make check TOP="dma regs" RTL="../rtl/dma ../rtl/regs"     # several modules
-```
+   It prints what it connected (your OBI ports, clock, reset, interrupts, and what was
+   tied off). Then it runs the smoke, user, burst and error tests on the obi bench and
+   the full-SoC bench, and ends with one PASS/FAIL list. Each failure comes with its
+   first error, and the run exits with status 1 if anything failed.
 
-Nothing in your repo is changed. Everything generated goes to `obi_check/builds/`,
-which is ignored by git. If you commit `obi_check/`, your teammates get it too.
+**A whole chip instead of one module:** if your repo is a full Croc chip (`rtl/` with
+`croc_pkg.sv`, `croc_soc.sv`, your `user_domain.sv`) and the kit sits inside it, plain
+`make check` checks the chip as it is: your Croc, your user domain, every module in
+it. `make check DESIGN=<chip folder>` does the same for a chip elsewhere. Use
+`BASE=repo` to put a single module into your repo's Croc instead of the reference
+one. In this mode the defines from your `sim/*.flist` are used too. On the ECE574
+template, the QSPI memory windows are left out by default, because they wait for
+software to set up the controller (`summary.txt` says so).
 
-`make check` runs the smoke, user, burst and error tests on the obi bench, then the
-full-SoC bench, and exits with status 1 if anything failed. `make help` lists the
-single steps (`make obi TEST=...`, `make soc`, `make selftest`, `make examples`,
-`make summary`, `make clean`) and the variables (`SEED`, `NAME`, `SKIP`, `PLUSARGS`,
-`SIM=verilator`). On the ECE574 template, the QSPI memory windows are left out by
-default, because they wait for software to set up the controller (`summary.txt` says
-so). The sections below describe what `make` runs underneath.
+`make help` lists the single steps (`make obi TEST=...`, `make soc`, `make selftest`,
+`make examples`, `make summary`, `make clean`) and the variables (`SEED`, `NAME`,
+`SKIP`, `PLUSARGS`, `BASE`, `SIM=verilator`). Everything generated goes to `builds/`,
+which git ignores.
 
 ## Handing the kit out (maintainers)
 
-From `verif/user` in the croc_uvm repo, `make kit` writes `obi_check.tar.gz` (64 KB,
-bench files included) to post on the course page or a GitHub release.
-`make install TO=~/some_repo` puts it straight into a repo.
+- **Submodule branch:** after pushing changes to `croc_uvm`, refresh the branch
+  students use with
+  `git subtree split --prefix=verif -b verif-only && git push origin verif-only`.
+- **Tarball:** `make kit` writes `obi_check.tar.gz` (reference Croc included) to post
+  on the course page.
+- **Updating the reference Croc:** after updating Croc, run `./make_ref.py <croc folder>`
+  and commit `ref_croc/`.
 
 ## Check one module (plug-in mode)
 
 If you have a module and want to know whether it talks to the crossbar correctly, you
 don't need a whole chip. Point `setup.py` at the module and it builds a user domain
-around it, on top of the Croc of the repo the kit sits in:
+around it, on top of the reference Croc in `ref_croc/` (or any Croc you give as the
+first argument, or `repo` for the chip repo the kit sits in):
 
 ```
 cd obi_check                 # or verif/user in the croc_uvm repo
