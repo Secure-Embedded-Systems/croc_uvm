@@ -1,9 +1,13 @@
+> [!NOTE]
+> The kit gets fixes as bugs are found. Before you report a failure, check
+> [Updates and fixes](#updates-and-fixes) to see if it's already fixed, and update your
+> copy of the kit: it takes one command.
 # croc_uvm: UVM verification tests for the Croc SoC
 
 This repo is the [Croc SoC](https://github.com/pulp-platform/croc) plus a UVM verification framework in the folder `verif/`. The goal is to make it easy to check that new hardware added to Croc, especially modules in the user domain for the ECE 574 tapeout class, connects to the chip and communicates with it correctly over the OBI crossbar.
 
 > [!WARNING]
-> I tried to cover as many tests as I could, but there could still be issues that haven't been found yet! If a check fails, read the error and make sure it's a real problem with your design before you trust it.
+> I tried to cover as many cases as I could, but the uvm kit may still have bugs that haven't been found yet. If a check fails, assume the problem is real: read the error and check your module against it before deciding the kit is wrong. Also verify your own implementation separately, since a PASS won't catch everything, and its better to be safe then sorry!
 >
 > Also keep in mind what a `PASS` does and doesn't tell you. The kit checks that your module connects to Croc and talks to it correctly over the OBI crossbar. It does **not** check:
 > - That your module's internal logic does the right thing (a PASS just means the bus traffic is correct, not that your math is)
@@ -12,13 +16,14 @@ This repo is the [Croc SoC](https://github.com/pulp-platform/croc) plus a UVM ve
 >
 > The full list is in [`verif/README.md`](verif/README.md#what-a-pass-means-and-what-it-doesnt).
 >
-> If you run into any bugs, issues, or questions, please feel free to email me: [rmranjitkar@wpi.edu](mailto:rmranjitkar@wpi.edu)
+> If you think you've found a bug in the kit, or have any issues or questions, please email me: [rmranjitkar@wpi.edu](mailto:rmranjitkar@wpi.edu)
 
 There is one main way to use this repo:
 
 - **You have a module and want to check that it connects to the Croc OBI crossbar.**
   - Add the environment to your own repo as a submodule. See [Checking your module](#checking-your-module). 
   - ***You don't need to clone this repo!***
+- More ways for uvm expansion will be added soon!
 
 The testbenches are used as they are: you point them at your module, and they check it. You don't need to change anything inside `verif/` or any of the other folders to use the various testbenches.
 
@@ -81,6 +86,44 @@ copy of Croc. You don't need to set up UVM either: it comes with Xcelium.
 The full reference is in [`verif/README.md`](verif/README.md). It covers what a pass
 means and what it doesn't, how to read a failure, what goes in `RTL`, and how the
 testbench works.
+
+## Updates and fixes
+
+When a bug in the kit is fixed, the fix goes to the `verif-only` branch and gets a line
+in the list below. Your repo keeps the kit version you added until you update it.
+
+### Updating the kit
+
+From the top of your repo (not inside `verif/`):
+
+```bash
+git submodule update --remote verif     # get the latest verif-only
+git add verif
+git commit -m "Update croc_uvm kit"
+cd verif/user
+rm -rf builds                           # drop runs made with the old kit
+make doctor
+make check TOP=<your_module> RTL=../../rtl/<your_module_folder>
+```
+
+`git status` shows `verif` as changed after the update; committing it records the new
+kit version, so your teammates get the same one when they pull. Teammates then run
+`git submodule update --init` after `git pull` to check out that version.
+
+To see which kit version you have: `git -C verif log -1 --format="%h %cd %s"`.
+
+### Fixes
+
+Newest first. If a fix says "rerun", update the kit and rerun `make check`: a module that
+passed or failed before the fix may now give a different result.
+
+| Date | What was wrong | Who it affects | What to do |
+|------|----------------|----------------|------------|
+| _none yet_ | | | |
+
+<!-- Example entry:
+| 2026-12-03 | `OBI_RSP_TIMEOUT` reported for slow but legal modules (timeout was too short) | modules that take more than 4000 cycles to answer | update, rerun `make check` |
+-->
 
 ## What's in this repo
 
