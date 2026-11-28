@@ -125,7 +125,7 @@ diff ../../rtl/cordichw/cordichw.sv ../../practice/1_wrong_rid/cordichw.sv
 1. **`1_wrong_rid`**: the error is `OBI_RID`. The response ID must be the `aid` of the request it answers. The crossbar adds manager bits to `aid` and uses them to send the answer back. This module always answers with `rid = 0`.
 2. **`2_same_cycle`**: the error is `OBI_RSP_NO_REQ`. `rvalid` comes from `req` directly, so the response appears in the same cycle as the request. OBI needs it at least one cycle after `gnt`.
 3. **`3_lost_write`**: the error is `OBI_RSP_TIMEOUT`, or an `OBI_RID` if another request reaches the module first (the next read's response is then taken as the answer to the write, so IDs stop lining up). Writes need a response too, but this module only raises `rvalid` for reads, so a manager that writes waits forever.
-4. **`4_unreset_reg`**: the error is `OBI_RDATA_X`. `sine_q` has no reset value, so reading the result before the first computation returns X. Xcelium shows X; Verilator would quietly return a random value, which is why the class uses Xcelium.
+4. **`4_unreset_reg`**: the error is `OBI_RDATA_X`. The smoke test still passes, because it never reads the result before starting a computation; the other four tests do. `sine_q` has no reset value, so reading the result before the first computation returns X. Xcelium shows X; Verilator would quietly return a random value, which is why the class uses Xcelium.
 
 </details>
 
@@ -137,7 +137,7 @@ The kit can also break a working module from the outside. That's how it tests it
 make check TOP=cordichw RTL=../../rtl/cordichw PLUSARGS=+FAULT=nognt:UserCordichw
 ```
 
-This holds `gnt` low on the module's port, and the tests should fail with a timeout. Other faults to try in place of `nognt`: `rid0`, `norvalid`, `extra`, `early`, `ghost`. For each, predict which error you'll get first. `rdata` (and `mgr_drop`) apply to the whole user domain, so they take no port name: use `PLUSARGS=+FAULT=rdata`. Writing `+FAULT=rdata:UserCordichw` stops the run with `unknown +FAULT kind rdata`.
+This holds `gnt` low on the module's port. You might expect a timeout first, but the first error is `OBI_RSP_NO_REQ`: `cordichw` raises `rvalid` for every `req`, granted or not, so it answers requests the bus never handed it. The `OBI_GNT_TIMEOUT` comes later. Other faults to try in place of `nognt`: `rid0`, `norvalid`, `extra`, `early`, `ghost`. For each, predict which error you'll get first. `rdata` (and `mgr_drop`) apply to the whole user domain, so they take no port name: use `PLUSARGS=+FAULT=rdata`. Only the four `obi` tests know these two faults, so the `soc` test still passes with them. Writing `+FAULT=rdata:UserCordichw` stops every run with `unknown +FAULT kind rdata` (the summary then shows an empty `first error:`).
 
 To see every fault caught automatically, on the kit's own example:
 
@@ -156,6 +156,7 @@ Pick one of the practice folders, fix the bug in its `cordichw.sv`, and rerun it
 
 ```bash
 rm -rf builds       # every run's folder (a few hundred MB each); make clean TOP=... RTL=... [NAME=...] removes one
+cd ~ && rm -rf cordic_practice
 ```
 
 ## Next: your own module
