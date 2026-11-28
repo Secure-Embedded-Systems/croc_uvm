@@ -156,7 +156,6 @@ Pick one of the practice folders, fix the bug in its `cordichw.sv`, and rerun it
 
 ```bash
 rm -rf builds       # every run's folder (a few hundred MB each); make clean TOP=... RTL=... [NAME=...] removes one
-cd ~ && rm -rf cordic_practice
 ```
 
 ## Next: your own module
