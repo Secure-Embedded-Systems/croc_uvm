@@ -34,7 +34,7 @@ For a short introduction to what UVM is and why this project was done go down to
 ### Formal vs. Functional
 There are two main ways to verify a chip. **Formal verification** proves that a design always follows certain rules by checking every possible state. It's thorough, but it gets expensive fast, so it's usually saved for small, critical blocks. **Functional verification** runs the design in simulation, feeds it inputs, and checks that the outputs are correct. You can't test every input, so the goal is to pick the right tests and measure how much of the design you've covered. UVM is a functional verification framework.
 
-Say you want to show that adding two even numbers always gives an even number. One way is to write a proof: any even number can be written as 2a, so 2a + 2b = 2(a + b), which is always even. That's formal verification. It covers every case at once. The other way is to try a bunch of examples, like 2 + 4 = 6, 10 + 12 = 22, and 100 + 38 = 138. That's functional verification. Each example gives you more confidence, but it never proves the rule for every possible pair, so you have to choose your examples carefully.
+Say you want to show that adding two even numbers always gives an even number. One way is to write a proof: any even number can be written as 2a, so 2a + 2b = 2(a + b), which is always even. That's formal verification! It covers every case at once through the proof. The other way is to try a bunch of examples, like 2 + 4 = 6, 10 + 12 = 22, and 100 + 38 = 138. That's functional verification. Each example gives you more confidence, but it never proves the rule for every possible pair, so you have to choose your examples carefully.
 ### What is UVM?
 UVM, or Universal Verification Methodology, is the industry standard framework used every day to verify modern chips with robust, scalable, and reusable methods. It's built on SystemVerilog and gives engineers a common structure for building testbenches. This is just a high-level overview, but there are tons of great resources online if you want to dig deeper!
 
@@ -119,7 +119,7 @@ passed or failed before the fix may now give a different result.
 
 | Date | What was wrong | Who it affects | What to do |
 |------|----------------|----------------|------------|
-| _none yet_ | | | |
+| _none yet..._ | | | |
 
 <!-- Example entry:
 | 2026-12-03 | `OBI_RSP_TIMEOUT` reported for slow but legal modules (timeout was too short) | modules that take more than 4000 cycles to answer | update, rerun `make check` |
